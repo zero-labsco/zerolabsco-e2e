@@ -7,6 +7,8 @@ test.describe('Navbar', () => {
       await page.goto(PATHS.home.en);
       await page.getByRole('link', { name: UI.nav.products.en, exact: true }).click();
       await expect(page).toHaveURL(PATHS.products.en);
+      // 整页跳转后等新页面加载完成再断言(CI 上冷启动较慢)
+      await page.waitForLoadState('load');
       await expect(page.getByRole('heading', { name: UI.productsPage.title.en })).toBeVisible();
     });
 

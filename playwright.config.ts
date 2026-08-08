@@ -24,10 +24,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // 线上站 + framer-motion 动画 → 本地 1 次重试,CI 2 次
   retries: process.env.CI ? 2 : 1,
-  timeout: 60_000,
+  // CI 上 serverless 冷启动/网络慢,整页跳转后新页面到达慢,放宽超时预算
+  timeout: process.env.CI ? 120_000 : 60_000,
   expect: {
     // 大多数断言会自动轮询重试;线上网络延迟下放宽预算
-    timeout: 15_000,
+    timeout: process.env.CI ? 30_000 : 15_000,
   },
   // open:'always' → 每次本地跑完自动打开 HTML 报告;CI 下 Playwright 会自动跳过打开
   // github reporter 只在 GitHub Actions 里生效,把通过数/失败注解打到 run 页面摘要
