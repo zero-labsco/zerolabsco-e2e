@@ -1,0 +1,50 @@
+name: E2E
+
+on:
+  push:
+  pull_request:
+  # 每日一次,兼作线上站点可用性检查
+  schedule:
+    - cron: '0 7 * * *'
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 三引擎全装(chromium + firefox + webkit);--with-deps 仅对 Linux 有效,装系统依赖
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # 三引擎全跑(等价于 npx playwright test,跑全部 project)
+      - run: npm run test:e2e:all
+      # 无论成功失败都上传报告,方便随时下载查看
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+      # 打包成 GitHub Pages 部署产物
+      # 前置条件:仓库 Settings → Pages → Source 设为 "GitHub Actions"(一次性)
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: playwright-report
+
+  # 部署报告到 GitHub Pages,跑完直接点链接看(push / 每日 cron 时部署;PR 用上面 artifact 下载)
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: e2e
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

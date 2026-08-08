@@ -1,0 +1,26 @@
+{
+  "name": "zerolabsco-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright E2E 测试套件,针对线上站点 https://www.zerolabsco.com",
+  "scripts": {
+    "test:e2e": "playwright test --project=desktop-chromium",
+    "test:e2e:headed": "playwright test --headed --project=desktop-chromium",
+    "test:e2e:firefox": "playwright test --project=desktop-firefox",
+    "test:e2e:firefox:headed": "playwright test --headed --project=desktop-firefox",
+    "test:e2e:webkit": "playwright test --project=desktop-webkit",
+    "test:e2e:webkit:headed": "playwright test --headed --project=desktop-webkit",
+    "test:e2e:all": "playwright test",
+    "test:e2e:all:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "test:e2e:install": "cross-env PLAYWRIGHT_BROWSERS_PATH=D:/browsers playwright install chromium firefox webkit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^26.2.0",
+    "cross-env": "^10.1.0",
+    "typescript": "^7.0.2"
+  }
+}
