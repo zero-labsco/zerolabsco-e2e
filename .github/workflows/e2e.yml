@@ -6,6 +6,8 @@ on:
   # 每日一次,兼作线上站点可用性检查
   schedule:
     - cron: '0 7 * * *'
+  # 支持在 Actions 页手动触发(重跑 / 重新部署)
+  workflow_dispatch:
 
 jobs:
   e2e:
