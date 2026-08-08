@@ -6,8 +6,24 @@ on:
   # 每日一次,兼作线上站点可用性检查
   schedule:
     - cron: '0 7 * * *'
-  # 支持在 Actions 页手动触发(重跑 / 重新部署)
+  # 支持在 Actions 页手动触发(重跑 / 重新部署);可带参数筛引擎 / 筛 spec
   workflow_dispatch:
+    inputs:
+      project:
+        description: 要跑的引擎(project)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - chromium
+          - firefox
+          - webkit
+      spec:
+        description: 只跑某个 spec 文件(如 e2e/products.spec.ts);留空跑全部
+        required: false
+        default: ''
+        type: string
 
 jobs:
   e2e:
@@ -21,8 +37,17 @@ jobs:
       - run: npm ci
       # 三引擎全装(chromium + firefox + webkit);--with-deps 仅对 Linux 有效,装系统依赖
       - run: npx playwright install --with-deps chromium firefox webkit
-      # 三引擎全跑(等价于 npx playwright test,跑全部 project)
-      - run: npm run test:e2e:all
+      # 三引擎全跑;手动触发时可传 project / spec 参数筛选(自动触发时默认全量)
+      - name: Run Playwright tests
+        env:
+          PROJECT: ${{ github.event.inputs.project || 'all' }}
+          SPEC: ${{ github.event.inputs.spec }}
+        run: |
+          set -e
+          args=()
+          if [ "$PROJECT" != "all" ]; then args+=(--project="desktop-$PROJECT"); fi
+          if [ -n "$SPEC" ]; then args+=("$SPEC"); fi
+          npx playwright test "${args[@]}"
       # 无论成功失败都上传报告,方便随时下载查看
       - uses: actions/upload-artifact@v4
         with:

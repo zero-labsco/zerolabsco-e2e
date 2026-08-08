@@ -57,6 +57,17 @@ npx playwright test e2e/products.spec.ts:31 --project=desktop-chromium --headed
 - **`github` reporter 把通过/失败写进 run 页面摘要**,不下载也能一眼看到三引擎各通过几条。
 - PR 触发的 run 只上传 artifact、不部署 Pages(避免每个 PR 互相覆盖页面)。
 
+### 手动触发参数
+
+Actions → E2E → **Run workflow**,可填两个参数:
+
+| 参数 | 取值 | 说明 |
+|---|---|---|
+| `project` | `all`(默认)/ `chromium` / `firefox` / `webkit` | 只跑指定引擎 |
+| `spec` | 如 `e2e/products.spec.ts`,留空 | 只跑某个 spec 文件 |
+
+自动触发(push / PR / cron)不受影响,始终三引擎全量。
+
 ## 目录结构
 
 ```
