@@ -89,6 +89,7 @@ export const UI = {
     back: { en: 'Back', zh: '返回' },
     viewOnPub: 'View on Pub',
     viewOnGithub: 'View on GitHub',
+    viewButton: 'View',
     changelog: 'Changelog',
     categoryTitles: {
       en: { sdks: 'SDKs', aiAgents: 'AI Agents', mobile: 'Mobile Apps' },

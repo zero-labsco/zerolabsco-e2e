@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import type { Locator } from '@playwright/test';
 import { PATHS, UI, EXTERNAL, scrollTo } from './helpers';
 
 /**
@@ -69,5 +70,37 @@ test.describe('Interactive features', () => {
     // Esc 关闭(弹窗内监听 keydown)
     await page.keyboard.press('Escape');
     await expect(close).toBeHidden();
+  });
+
+  test('product card external links open the right page', async ({ page }) => {
+    // 3 个外部跳转,放宽测试超时
+    test.setTimeout(90_000);
+    // 拦截被测站点之外的请求,立即响应,避免依赖外部站点响应/存活
+    await page.route('**/*', (route) => {
+      const host = new URL(route.request().url()).hostname;
+      if (host === 'www.zerolabsco.com') return route.continue();
+      return route.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' });
+    });
+    await page.goto(PATHS.products.en);
+
+    // 用 context 的 request 事件等外部请求发出(请求一发出即命中,不依赖外部响应,
+    // 也不依赖各引擎对 popup URL 的上报)——验证点击确实跳去了对的地址
+    async function openExternal(linkLocator: Locator, urlPart: string) {
+      await Promise.all([
+        page.context().waitForEvent('request', (req) => req.url().includes(urlPart)),
+        linkLocator.click(),
+      ]);
+    }
+
+    // Zero Inspector Kit 默认 "View on Pub" → pub.dev
+    await openExternal(page.getByRole('link', { name: UI.productsPage.viewOnPub }), 'zero_inspector_kit');
+
+    // Flutter Agent Kit 的 "GitHub" 链接 → 仓库(限定卡片,页面里还有 navbar/footer 的同名 GitHub)
+    const flutterCard = page.locator('.product-card').filter({ hasText: 'Flutter Agent Kit' });
+    await openExternal(flutterCard.getByRole('link', { name: UI.nav.github }), 'flutter-agent-kit');
+
+    // Invoice Zero 的 "View" 链接 → invoicezero.net
+    const invoiceCard = page.locator('.product-card').filter({ hasText: 'Invoice Zero' });
+    await openExternal(invoiceCard.getByRole('link', { name: UI.productsPage.viewButton }), 'invoicezero');
   });
 });

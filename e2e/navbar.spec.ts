@@ -61,5 +61,21 @@ test.describe('Navbar', () => {
       await page.keyboard.press('Escape');
       await expect(close).toBeHidden();
     });
+
+    test('drawer theme and language switchers work', async ({ page }) => {
+      await page.goto(PATHS.home.en);
+      await page.getByRole('button', { name: UI.nav.menu.en, exact: true }).click();
+      await expect(page.getByRole('button', { name: UI.nav.closeMenu.en, exact: true })).toBeVisible();
+
+      // 抽屉内主题切换:默认 dark → light
+      const themeToggle = page.getByRole('button', { name: UI.theme.switchToLight });
+      await expect(themeToggle).toBeVisible();
+      await themeToggle.click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+      // 抽屉内语言切换:/en → /zh(整页跳转)
+      await page.getByRole('button', { name: UI.language.switchToChinese }).click();
+      await expect(page).toHaveURL(/\/zh$/);
+    });
   });
 });
