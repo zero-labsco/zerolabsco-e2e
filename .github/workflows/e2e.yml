@@ -48,16 +48,18 @@ jobs:
           if [ "$PROJECT" != "all" ]; then args+=(--project="desktop-$PROJECT"); fi
           if [ -n "$SPEC" ]; then args+=("$SPEC"); fi
           npx playwright test "${args[@]}"
-      # 无论成功失败都上传报告,方便随时下载查看
+      # 无论成功失败都上传报告(if: always 保证测试失败时也上传,便于诊断)
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+          if-no-files-found: ignore
       # 打包成 GitHub Pages 部署产物
       # 前置条件:仓库 Settings → Pages → Source 设为 "GitHub Actions"(一次性)
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
+        if: ${{ always() && github.event_name != 'pull_request' }}
         with:
           path: playwright-report
 
