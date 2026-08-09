@@ -1,29 +1,33 @@
 name: E2E
 
-on:
-  push:
-  pull_request:
-  # 每日一次,兼作线上站点可用性检查
-  schedule:
-    - cron: '0 7 * * *'
-  # 支持在 Actions 页手动触发(重跑 / 重新部署);可带参数筛引擎 / 筛 spec
-  workflow_dispatch:
-    inputs:
-      project:
-        description: 要跑的引擎(project)
-        required: false
-        default: all
-        type: choice
-        options:
-          - all
-          - chromium
-          - firefox
-          - webkit
-      spec:
-        description: 只跑某个 spec 文件(如 e2e/products.spec.ts);留空跑全部
-        required: false
-        default: ''
-        type: string
+# ================================================================
+# CI 暂时停用:本地跑为主。线上站点被 Cloudflare 挑战 GitHub runner,
+# 导航类用例在 CI 上不稳定。需要恢复时,把下面 on: 整块取消注释即可。
+# ================================================================
+# on:
+#   push:
+#   pull_request:
+#   # 每日一次,兼作线上站点可用性检查
+#   schedule:
+#     - cron: '0 7 * * *'
+#   # 支持在 Actions 页手动触发(重跑 / 重新部署);可带参数筛引擎 / 筛 spec
+#   workflow_dispatch:
+#     inputs:
+#       project:
+#         description: 要跑的引擎(project)
+#         required: false
+#         default: all
+#         type: choice
+#         options:
+#           - all
+#           - chromium
+#           - firefox
+#           - webkit
+#       spec:
+#         description: 只跑某个 spec 文件(如 e2e/products.spec.ts);留空跑全部
+#         required: false
+#         default: ''
+#         type: string
 
 jobs:
   e2e:
@@ -63,9 +67,11 @@ jobs:
         with:
           path: playwright-report
 
-  # 部署报告到 GitHub Pages,跑完直接点链接看(push / 每日 cron 时部署;PR 用上面 artifact 下载)
+  # 部署报告到 GitHub Pages,跑完直接点链接看。
+  # if: always() → 无论 e2e 通过/失败都部署,页面永远反映最近一次实测结果。
+  # PR 不部署(用上面 artifact 下载)。
   deploy:
-    if: github.event_name != 'pull_request'
+    if: ${{ always() && github.event_name != 'pull_request' }}
     needs: e2e
     runs-on: ubuntu-latest
     permissions:
