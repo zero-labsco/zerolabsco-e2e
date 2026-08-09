@@ -22,13 +22,15 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // CI 降并发:减少对线上站点的并发请求,降低被限流/拖垮的概率
+  workers: process.env.CI ? 1 : undefined,
   // 线上站 + framer-motion 动画 → 本地 1 次重试,CI 2 次
   retries: process.env.CI ? 2 : 1,
   // CI 上 serverless 冷启动/网络慢,整页跳转后新页面到达慢,放宽超时预算
-  timeout: process.env.CI ? 120_000 : 60_000,
+  timeout: process.env.CI ? 180_000 : 60_000,
   expect: {
     // 大多数断言会自动轮询重试;线上网络延迟下放宽预算
-    timeout: process.env.CI ? 30_000 : 15_000,
+    timeout: process.env.CI ? 45_000 : 15_000,
   },
   // open:'always' → 每次本地跑完自动打开 HTML 报告;CI 下 Playwright 会自动跳过打开
   // github reporter 只在 GitHub Actions 里生效,把通过数/失败注解打到 run 页面摘要
@@ -37,6 +39,8 @@ export default defineConfig({
     baseURL: 'https://www.zerolabsco.com',
     // 固定 en-US,让根路径重定向测试确定性落在 /en(zh 用例单独 test.use)
     locale: 'en-US',
+    // 动作超时(click/fill 等):避免在慢导航上一直挂到测试超时
+    actionTimeout: process.env.CI ? 45_000 : 15_000,
     // 站点 TypewriterText / MouseHoverText 用 framer-motion 的 useReducedMotion(),
     // 设 reduce 后立即渲染全文,消除逐字动画带来的 flake
     contextOptions: {
@@ -44,7 +48,8 @@ export default defineConfig({
     },
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // 关视频:60 条 × 3 引擎的录像是 CI 最大额外负担;已有每例截图 + trace
+    video: 'off',
   },
   projects: [
     // Chromium(Chrome 内核)
