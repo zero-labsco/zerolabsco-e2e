@@ -6,6 +6,10 @@ if (process.platform === 'win32') {
   process.env.PLAYWRIGHT_BROWSERS_PATH ??= 'D:/browsers';
 }
 
+// 本地并行 worker 数:1 = 一次只开一个浏览器;想提速就改大这个数字。
+// 也可以不改文件,用环境变量临时覆盖:PLAYWRIGHT_WORKERS=4 npm run test:e2e
+const WORKERS = Number(process.env.PLAYWRIGHT_WORKERS) || 1;
+
 /**
  * E2E 配置 —— 直接测已部署的线上站点 https://www.zerolabsco.com,
  * 不需要 webServer(不启本地服务)。
@@ -22,8 +26,8 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // CI 降并发:减少对线上站点的并发请求,降低被限流/拖垮的概率
-  workers: process.env.CI ? 1 : undefined,
+  // CI 固定 1 并发(少对线上站点发请求);本地用上面的 WORKERS(可调)
+  workers: process.env.CI ? 1 : WORKERS,
   // 线上站 + framer-motion 动画 → 本地 1 次重试,CI 2 次
   retries: process.env.CI ? 2 : 1,
   // CI 上 serverless 冷启动/网络慢,整页跳转后新页面到达慢,放宽超时预算
